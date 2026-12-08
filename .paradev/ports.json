@@ -1,0 +1,5 @@
+{
+  "ports": [
+    { "port": 8000, "label": "HotScheme site (first workspace; others use 8001+)" }
+  ]
+}

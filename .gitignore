@@ -1,0 +1,10 @@
+# Build output
+build/
+*.class
+
+# Local env / Paradev per-workspace state
+.env
+.env.*
+.paradev/config.local.json
+.paradev/.port
+.paradev/.server.pid
