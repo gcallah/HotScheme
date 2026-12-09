@@ -8,3 +8,6 @@ build/
 .paradev/config.local.json
 .paradev/.port
 .paradev/.server.pid
+
+# TeaVM browser build output (regenerate with web/teavm/build.sh)
+web/teavm/generated/

@@ -1,0 +1,75 @@
+# Build the TeaVM browser version of HotScheme and publish the site to GitHub Pages.
+# Pull requests only build (to check it still compiles); pushes to master deploy.
+name: Build and deploy site
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # TeaVM 0.14.1 runs on Java 11, matching the local setup.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Cache TeaVM jars
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/hotscheme
+          key: teavm-${{ hashFiles('web/teavm/build.sh') }}
+
+      - name: Compile interpreter to JavaScript
+        run: ./web/teavm/build.sh
+
+      - name: Smoke-test the generated JavaScript
+        run: |
+          node -e '
+            const m = require("./web/teavm/generated/hotscheme.js");
+            m.hotschemeMain([]);
+            const out = globalThis.hotschemeEval("(define sq (lambda (x) (* x x))) (sq 7)");
+            console.log(out);
+            if (!out.includes("49")) { console.error("unexpected output"); process.exit(1); }
+          '
+
+      - name: Assemble site
+        run: |
+          mkdir _site
+          rsync -a \
+            --exclude '.git*' --exclude '.github' --exclude '.paradev' \
+            --exclude 'build' --exclude '_site' \
+            ./ _site/
+          test -f _site/web/teavm/generated/hotscheme.js
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

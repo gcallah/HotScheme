@@ -9,20 +9,40 @@ public class LispInterpreter
     {
         MyApplet = my_applet;
         MyTerm   = term;
+        if(quitter == null)
+        {
+            quitter = new Quitter()
+            {
+                public void quit(int status) { System.exit(status); }
+            };
+        }
 
-        try
-		{
-	        load_global_env(term);
-			if(!(term instanceof GUILispTerminal))
-			{
-		        read_eval_print_loop(term, global_env);
-			}
-		}
-        catch(SchemeException scheme_exception)
-		{
-			throw scheme_exception;
-		}
+        load_global_env(term);
+        load_java_env(term);
+        if(!(term instanceof GUILispTerminal))
+        {
+            read_eval_print_loop(term, global_env);
+        }
     }
+
+
+// An interpreter with only the pure Scheme core: no applet, AWT or URL
+//   bindings. This is what the browser (TeaVM) build uses, since those
+//   Java classes do not exist there.
+    private LispInterpreter(LispTerminal term)
+        throws SchemeException
+    {
+        MyTerm = term;
+        load_global_env(term);
+    }
+
+
+    public static LispInterpreter makeCore(LispTerminal term)
+        throws SchemeException
+    {
+        return new LispInterpreter(term);
+    }
+
 
     private void load_global_env(LispTerminal term)
 		throws SchemeException
@@ -31,16 +51,6 @@ public class LispInterpreter
         {
 // the global environment itself is made available as a Scheme object:
         	global_env.Intern(GLOBAL_ENV_NAME, global_env);
-
-// as is the applet and context
-            global_env.Intern(APPLET_NAME,
-                (MyApplet == null) ?
-                SchemeObject.False
-                : SchemeObject.make(MyApplet));
-            global_env.Intern(APPLET_CONTEXT_NAME,
-                (MyApplet == null) ?
-                SchemeObject.False
-                : SchemeObject.make(MyApplet.getAppletContext()));
 
 //  boolean constants:
         	global_env.Intern(T_NAME,        SchemeObject.True);
@@ -115,8 +125,41 @@ public class LispInterpreter
             global_env.Intern(VECTORSET_NAME,    new VectorSet());
 
 // io:
-            global_env.Intern(LOAD_NAME,         new Load());
             global_env.Intern(TERM_NAME,         term);
+        }
+        catch(SchemeException scheme_exception)
+        {
+            term.println(PROG_NAME + " error loading global env: "
+                + scheme_exception.getMessage());
+        }
+        catch(NullPointerException np_exception)
+        {
+            term.println(PROG_NAME
+                + " internal error: catching null pointer");
+            quit(1);
+        }
+
+        if(trace_on) global_env.Display();
+    }
+
+
+// Bindings that need the JVM's applet, AWT and networking classes.
+    private void load_java_env(LispTerminal term)
+    {
+        try
+        {
+// the applet and its context are made available as Scheme objects:
+            global_env.Intern(APPLET_NAME,
+                (MyApplet == null) ?
+                SchemeObject.False
+                : SchemeObject.make(MyApplet));
+            global_env.Intern(APPLET_CONTEXT_NAME,
+                (MyApplet == null) ?
+                SchemeObject.False
+                : SchemeObject.make(MyApplet.getAppletContext()));
+
+// io (load reads from a URL):
+            global_env.Intern(LOAD_NAME,      new Load());
 
 // java objects:
             global_env.Intern(FRAME_NAME,     new FrameRep());
@@ -128,17 +171,9 @@ public class LispInterpreter
         }
         catch(SchemeException scheme_exception)
         {
-            term.println(PROG_NAME + " error loading global env: "
+            term.println(PROG_NAME + " error loading java env: "
                 + scheme_exception.getMessage());
         }
-        catch(NullPointerException np_exception)
-        {
-            term.println(PROG_NAME
-                + " internal error: catching null pointer");
-            System.exit(1);
-        }
-
-        if(trace_on) global_env.Display();
     }
 
 
@@ -161,7 +196,8 @@ public class LispInterpreter
             catch(QuitException quit_msg)
             {
                 term.println(quit_msg.Print());
-                System.exit(0);
+                quit(0);
+                return true;  // only reached where quit cannot exit (the browser)
             }
             catch(SpecialFormException special)
             {
@@ -186,6 +222,21 @@ public class LispInterpreter
 
 
     public static Environment getGlobalEnv() { return global_env; }
+
+
+// What (quit) and fatal start-up errors do. The JVM constructor above
+//   installs System.exit. Code that cannot exit the process (the browser
+//   build) may install its own, or leave none and the loop just carries on.
+    public interface Quitter { void quit(int status); }
+
+    public static void setQuitter(Quitter q) { quitter = q; }
+
+    private static void quit(int status)
+    {
+        if(quitter != null) quitter.quit(status);
+    }
+
+    private static Quitter quitter = null;
 
     
     public static void trace_print(String s)

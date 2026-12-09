@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HotScheme in the browser (TeaVM build)</title>
+<style>
+  :root {
+    --bg: #f4f3ec;
+    --panel: #d4d4c0;          /* the old applet's background colour */
+    --ink: #222;
+    --muted: #666;
+    --accent: #8a2c0e;
+    --error: #b00020;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 Georgia, "Times New Roman", serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  h1 { margin: 0 0 .25rem; color: var(--accent); }
+  .sub { margin: 0 0 1.25rem; color: var(--muted); }
+  .repl { background: var(--panel); border: 1px solid #a8a890; border-radius: 6px; padding: .75rem; }
+  #log {
+    background: #fff; border: 1px solid #a8a890; border-radius: 4px;
+    height: 22rem; overflow-y: auto; margin: 0 0 .75rem; padding: .5rem .75rem;
+    font: 14px/1.45 var(--mono); white-space: pre-wrap; word-break: break-word;
+  }
+  #log .in  { color: var(--accent); }
+  #log .in::before { content: "HotScheme >> "; color: var(--muted); }
+  #log .err { color: var(--error); }
+  #log .sys { color: var(--muted); font-style: italic; }
+  textarea {
+    width: 100%; min-height: 5rem; resize: vertical; padding: .5rem;
+    font: 14px/1.45 var(--mono); border: 1px solid #a8a890; border-radius: 4px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .5rem; }
+  button {
+    font: inherit; font-size: 14px; padding: .3rem .8rem; cursor: pointer;
+    border: 1px solid #8f8f78; border-radius: 4px; background: #fbfbf6;
+  }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .hint { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .samples { margin-top: 1rem; font-size: 14px; }
+  .samples button { font-family: var(--mono); font-size: 13px; }
+  footer { margin-top: 2rem; font-size: 14px; color: var(--muted); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>HotScheme</h1>
+  <p class="sub">The 1998 Java interpreter, compiled to JavaScript with
+    <a href="https://teavm.org/">TeaVM</a>. Everything runs in your browser.</p>
+
+  <section class="repl">
+    <div id="log" aria-live="polite"><div class="sys">Loading the interpreter…</div></div>
+    <textarea id="src" aria-label="Scheme input" spellcheck="false" placeholder="(+ 1 2)"></textarea>
+    <div class="row">
+      <button id="run" class="primary">Evaluate</button>
+      <button id="clear">Clear output</button>
+      <span class="hint">Ctrl/⌘ + Enter to evaluate</span>
+    </div>
+  </section>
+
+  <div class="samples">
+    Try:
+    <button data-src="(define fact (lambda (n) (if (< n 2) 1 (* n (fact (- n 1))))))&#10;(fact 10)">factorial</button>
+    <button data-src="(map (lambda (x) (* x x)) '(1 2 3 4 5))">map</button>
+    <button data-src="(let ((x 2) (y 3)) (* x y))">let</button>
+    <button data-src="(string-append &quot;Hot&quot; &quot;Scheme&quot;)">strings</button>
+    <button data-src="(reverse '(a b c d))">reverse</button>
+  </div>
+
+  <footer>
+    <p>The browser build has the pure Scheme core only. The applet's Java bindings
+      (<code>Frame</code>, <code>Button</code>, <code>URL</code>, <code>load</code> …)
+      need AWT and are left out. See the <a href="../../avail_funcs.html">forms available</a>
+      and the <a href="../../index.html">original HotScheme page</a>.</p>
+    <p>Copyright 1997, 1998, <a href="https://gcallah.github.io/">Gene Callahan</a> and Brian Clark</p>
+  </footer>
+</main>
+
+<script src="generated/hotscheme.js"></script>
+<script>
+  const log = document.getElementById('log');
+  const src = document.getElementById('src');
+
+  function append(text, cls) {
+    const div = document.createElement('div');
+    div.className = cls;
+    div.textContent = text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function evaluate() {
+    const code = src.value.trim();
+    if (!code) return;
+    append(code, 'in');
+    let out;
+    try {
+      out = globalThis.hotschemeEval(code);
+    } catch (e) {
+      out = 'HotScheme internal error: ' + e;
+    }
+    for (const line of out.replace(/\n$/, '').split('\n')) {
+      append(line, line.startsWith('HotScheme error') || line.startsWith('HotScheme internal') ? 'err' : 'out');
+    }
+    src.value = '';
+    src.focus();
+  }
+
+  try {
+    hotschemeMain([]);
+    log.innerHTML = '';
+    append('HotScheme ready. Type an expression below.', 'sys');
+  } catch (e) {
+    log.innerHTML = '';
+    append('Could not start the interpreter: ' + e, 'err');
+  }
+
+  document.getElementById('run').addEventListener('click', evaluate);
+  document.getElementById('clear').addEventListener('click', () => { log.innerHTML = ''; src.focus(); });
+  src.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); evaluate(); }
+  });
+  for (const b of document.querySelectorAll('.samples button')) {
+    b.addEventListener('click', () => { src.value = b.dataset.src; evaluate(); });
+  }
+  src.focus();
+</script>
+</body>
+</html>

@@ -24,6 +24,10 @@ if command -v javac >/dev/null 2>&1; then
   mkdir -p build/classes
   javac -nowarn -encoding ISO-8859-1 -d build/classes *.java
   echo "Compiled Java sources into build/classes"
+
+  # 3. Compile the interpreter to JavaScript for web/teavm/index.html.
+  #    Non-fatal: the rest of the workspace is usable without it.
+  ./web/teavm/build.sh || echo "warning: TeaVM browser build failed; see output above" >&2
 else
   echo "warning: javac not found; skipping compile (install a JDK to build HotScheme)" >&2
 fi
