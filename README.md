@@ -18,3 +18,5 @@ that runs on Java 11). Open `web/teavm/index.html` through a web server, e.g.
   which only the JVM constructor calls.
 - TeaVM's jars (~35 MB) are cached in `~/.cache/hotscheme`; output goes to
   `web/teavm/generated/` (gitignored).
+- The example programs live in `web/teavm/examples.js`; `node web/teavm/test-examples.js`
+  runs each one and checks its answer (CI does this on every push).

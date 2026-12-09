@@ -454,7 +454,7 @@
   });
 
   // ---------------------------------------------------------------- tabs
-  var tabs = ['tour', 'defs', 'ref'];
+  var tabs = ['tour', 'ex', 'defs', 'ref'];
   function selectTab(name) {
     tabs.forEach(function (t) {
       $('tab-' + t).setAttribute('aria-selected', t === name ? 'true' : 'false');
@@ -472,6 +472,54 @@
       selectTab(next); $('tab-' + next).focus();
     });
   });
+
+  // ---------------------------------------------------------------- examples
+  (function renderExamples() {
+    var all = globalThis.HOTSCHEME_EXAMPLES || [];
+    var tags = ['All'];
+    all.forEach(function (ex) { if (tags.indexOf(ex.tag) < 0) tags.push(ex.tag); });
+    var current = 'All';
+    var filters = $('ex-filters'), list = $('examples');
+
+    function draw() {
+      filters.innerHTML = '';
+      tags.forEach(function (t) {
+        var b = document.createElement('button'); b.type = 'button';
+        b.className = 'chip' + (t === current ? ' on' : '');
+        b.setAttribute('aria-pressed', t === current ? 'true' : 'false');
+        b.textContent = t;
+        b.addEventListener('click', function () { current = t; draw(); });
+        filters.appendChild(b);
+      });
+      list.innerHTML = '';
+      all.filter(function (ex) { return current === 'All' || ex.tag === current; }).forEach(function (ex) {
+        var card = document.createElement('article'); card.className = 'example';
+        var head = document.createElement('div'); head.className = 'ex-head';
+        var h = document.createElement('h3'); h.textContent = ex.title;
+        var tag = document.createElement('span'); tag.className = 'badge'; tag.textContent = ex.tag;
+        head.appendChild(h); head.appendChild(tag);
+        var p = document.createElement('p'); p.className = 'ex-blurb'; p.textContent = ex.blurb;
+        var pre = document.createElement('pre'); pre.className = 'ex-code';
+        pre.innerHTML = highlight(ex.code).html;
+        var lines = ex.code.split('\n').length;
+        if (lines > 7) {
+          pre.classList.add('folded');
+          pre.title = 'Click to show all ' + lines + ' lines';
+          pre.addEventListener('click', function () { pre.classList.remove('folded'); pre.title = ''; });
+        }
+        var actions = document.createElement('div'); actions.className = 'ex-actions';
+        var run = document.createElement('button'); run.type = 'button'; run.className = 'go'; run.textContent = 'Run';
+        run.addEventListener('click', function () { evaluate(ex.code); run.textContent = 'Run again'; });
+        var edit = document.createElement('button'); edit.type = 'button'; edit.className = 'ghost';
+        edit.textContent = 'Open in editor';
+        edit.addEventListener('click', function () { setSource(ex.code); });
+        actions.appendChild(run); actions.appendChild(edit);
+        card.appendChild(head); card.appendChild(p); card.appendChild(pre); card.appendChild(actions);
+        list.appendChild(card);
+      });
+    }
+    draw();
+  })();
 
   // ---------------------------------------------------------------- reference
   (function renderReference() {
@@ -513,11 +561,14 @@
   function welcome() {
     var w = document.createElement('div'); w.className = 'welcome';
     w.innerHTML = '<strong>Welcome to HotScheme.</strong> Type an expression below and press Enter, ' +
-      'or take the <button type="button" class="linkish">guided tour</button>.';
-    w.querySelector('button').addEventListener('click', function () {
-      selectTab('tour');
-      document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      $('tour-all').focus({ preventScroll: true });
+      'take the <button type="button" class="linkish" data-tab="tour">guided tour</button>, ' +
+      'or try one of the <button type="button" class="linkish" data-tab="ex">example programs</button>.';
+    w.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        selectTab(b.dataset.tab);
+        document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        $('tab-' + b.dataset.tab).focus({ preventScroll: true });
+      });
     });
     transcript.appendChild(w);
   }

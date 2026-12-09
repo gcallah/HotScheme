@@ -46,6 +46,9 @@ jobs:
             if (!out.includes("49")) { console.error("unexpected output"); process.exit(1); }
           '
 
+      - name: Check every example program gives its expected answer
+        run: node web/teavm/test-examples.js
+
       - name: Assemble site
         run: |
           mkdir _site

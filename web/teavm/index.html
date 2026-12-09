@@ -59,6 +59,7 @@
   <aside class="side">
     <div class="tabs" role="tablist">
       <button role="tab" id="tab-tour" aria-controls="panel-tour" aria-selected="true">Tour</button>
+      <button role="tab" id="tab-ex" aria-controls="panel-ex" aria-selected="false">Examples</button>
       <button role="tab" id="tab-defs" aria-controls="panel-defs" aria-selected="false">Definitions <span id="def-count" class="count">0</span></button>
       <button role="tab" id="tab-ref" aria-controls="panel-ref" aria-selected="false">Reference</button>
     </div>
@@ -76,6 +77,11 @@
         <button id="tour-all" class="ghost" type="button">Run all</button>
         <button id="tour-next" class="primary" type="button">Next →</button>
       </div>
+    </section>
+
+    <section role="tabpanel" id="panel-ex" aria-labelledby="tab-ex" class="panel" hidden>
+      <div id="ex-filters" class="filters" role="group" aria-label="Filter examples"></div>
+      <div id="examples" class="examples"></div>
     </section>
 
     <section role="tabpanel" id="panel-defs" aria-labelledby="tab-defs" class="panel" hidden>
@@ -97,10 +103,10 @@
             The <code>(define (sq x) …)</code> shorthand isn't supported.</li>
           <li>A <code>lambda</code> body is one expression; wrap several in <code>begin</code>.</li>
           <li>There is no <code>=</code> or <code>list</code>; use <code>eqv?</code> and quoted lists.</li>
-          <li>Arithmetic results print as decimals: <code>(+ 1 2)</code> → <code>3.0</code>.</li>
-          <li>Known bug: a variable read <em>after</em> a recursive call in the same expression
-            can have the wrong value, so <code>(+ (fib (- n 1)) (fib (- n 2)))</code> misbehaves.
-            Reading it first, as in <code>(* n (fact (- n 1)))</code>, works.</li>
+          <li>Compare symbols with <code>equal?</code>; <code>eq?</code> and <code>eqv?</code> say
+            two copies of the same symbol differ.</li>
+          <li>Division that doesn't come out even gives a decimal: <code>(/ 1 3)</code> →
+            <code>0.333…</code>, and very large integers switch to decimals too.</li>
           <li>The applet's Java bindings (<code>Frame</code>, <code>Button</code>, <code>URL</code>,
             <code>load</code>) need AWT and aren't in the browser build.</li>
         </ul>
@@ -118,6 +124,7 @@
 </footer>
 
 <script src="generated/hotscheme.js"></script>
+<script src="examples.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
