@@ -7,9 +7,9 @@ class Mult extends BuiltIn
     public SchemeObject Apply(SchemeObject args, Environment env)
         throws SchemeException
     {
-        return SchemeObject.make(
+        return SchemeObject.makeNumber(
             (args.first()).FloatVal()
-            * ((args.Length() > 1) ? mult_aux(args.restl()) : 1));
+            * ((args.Length() > 1) ? mult_aux(args.restl()) : 1), args);
     }
 
 

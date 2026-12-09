@@ -7,8 +7,8 @@ class Plus extends BuiltIn
     public SchemeObject Apply(SchemeObject args, Environment env)
         throws SchemeException
     {
-        return SchemeObject.make((args.first()).FloatVal()
-            + ((args.Length() > 1) ? plus_aux(args.restl()) : 0));
+        return SchemeObject.makeNumber((args.first()).FloatVal()
+            + ((args.Length() > 1) ? plus_aux(args.restl()) : 0), args);
     }
 
 

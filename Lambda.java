@@ -25,16 +25,42 @@ class Lambda extends FuncRep
     }
 
 
+// a closure: the same procedure text, remembering where it was created
+    private Lambda(Lambda proc, Environment env)
+    {
+        local_env = proc.local_env;
+        formals   = proc.formals;
+        func_body = proc.func_body;
+        closure_env = env;
+    }
+
+
+// Evaluating a lambda expression makes a closure over the environment
+//   it is evaluated in, so the procedure can see those variables later.
+    public SchemeObject Eval(Environment env)
+    {
+        return closeOver(env);
+    }
+
+
+    public Lambda closeOver(Environment env)
+    {
+        return new Lambda(this, env);
+    }
+
+
+// Each call gets a fresh frame for its parameters. (Calls used to share
+//   one environment per lambda, so a recursive call clobbered its
+//   caller's parameters.)
     public SchemeObject Apply(SchemeObject actuals, Environment env)
         throws SchemeException
     {
-        local_env.PushVars(formals, actuals);
+        Environment frame = new Environment(
+            (closure_env != null) ? closure_env : env, "lambda");
+        frame.AddList(formals);
+        frame.AssignList(formals, actuals);
 
-        SchemeObject ret = func_body.Eval(local_env);
-
-        local_env.PopVars();
-
-        return ret;
+        return func_body.Eval(frame);
     }
 
 
@@ -50,4 +76,5 @@ class Lambda extends FuncRep
 
     private SchemeObject formals    = null;
     private SchemeObject func_body  = null;
+    private Environment  closure_env = null;
 }

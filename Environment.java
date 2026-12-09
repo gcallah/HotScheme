@@ -164,6 +164,13 @@ public class Environment extends HotSchemeInternalRep implements Cloneable
     }
 
 
+    public final SchemeObject Define(String name, SchemeObject val)
+    {
+        sym_table.put(name, val);
+        return val;
+    }
+
+
     public final SchemeObject intern(SchemeObject name,
         SchemeObject val) throws SchemeException
     {

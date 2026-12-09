@@ -16,5 +16,24 @@ class LetRec extends LetFamily
                 args.second(),
                 local_env);
         actuals = list_of_nth_items(SchemeObject.False, args.first(), 1);
+        formals = list_of_nth_items(SchemeObject.False, args.first(), 0);
+        body    = args.second();
     }
+
+
+// letrec's initial values are evaluated in the new frame, so the
+//   procedures being defined can refer to each other.
+    public SchemeObject Eval(Environment env)
+        throws SchemeException
+    {
+        Environment frame = new Environment(env, LispInterpreter.LETREC_NAME);
+        frame.AddList(formals);
+        frame.AssignList(formals, actuals.Evargs(frame));
+
+        return body.Eval(frame);
+    }
+
+
+    private SchemeObject formals = null;
+    private SchemeObject body    = null;
 }

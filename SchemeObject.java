@@ -48,6 +48,27 @@ public class SchemeObject
     }
 
 
+// Arithmetic on integers gives an integer when the result is whole
+//   (it used to always give a decimal, so (+ 1 2) printed 3.0).
+    public static final SchemeObject makeNumber(double val, SchemeObject args)
+        throws SchemeException
+    {
+        if(allIntegers(args) && val == Math.rint(val)
+            && Math.abs(val) < 9007199254740992.0)
+            return new IntRep((long)val);
+        return new Rational(val);
+    }
+
+
+    private static boolean allIntegers(SchemeObject args)
+        throws SchemeException
+    {
+        for(SchemeObject a = args; !a.Nullp(); a = a.restl())
+            if(!a.first().Integerp()) return false;
+        return true;
+    }
+
+
     public static final SchemeObject make(String s)
     {
         return new StringRep(s);

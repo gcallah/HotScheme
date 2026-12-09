@@ -8,7 +8,9 @@ class DefineRep extends SyntacticalForm
     public final SchemeObject Apply(SchemeObject args, Environment env)
         throws SchemeException
     {
-        return LispInterpreter.getGlobalEnv().Intern(
+// Defining a name that already exists replaces it, as in standard
+//   Scheme (it used to be an error).
+        return LispInterpreter.getGlobalEnv().Define(
             (args.first()).Write(), (args.second()).Eval(env));
     }
 }

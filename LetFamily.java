@@ -9,10 +9,13 @@ class LetFamily extends LexicalScopeForm
     }
 
 
-    public final SchemeObject Eval(Environment env)
+// The initial values are evaluated first (they used to be bound
+//   unevaluated, so only constants worked), then the body runs in a new
+//   frame, closing over the environment the let is evaluated in.
+    public SchemeObject Eval(Environment env)
         throws SchemeException
     {
-        return lambda_exp.Apply(actuals, env);
+        return ((Lambda)lambda_exp).closeOver(env).Apply(actuals.Evargs(env), env);
     }
 
 

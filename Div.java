@@ -12,12 +12,12 @@ class Div extends BuiltIn
     	{
     		if(args.restl().Nullp())
     		{
-    			return SchemeObject.make(1 / args.first().FloatVal());
+    			return SchemeObject.makeNumber(1 / args.first().FloatVal(), args);
     		}
     		else
     		{
-    			return(SchemeObject.make(div_aux(args.first().FloatVal(),
-    			    args.restl())));
+    			return(SchemeObject.makeNumber(div_aux(args.first().FloatVal(),
+    			    args.restl()), args));
     		}
     	}
     }

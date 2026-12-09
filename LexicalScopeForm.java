@@ -37,10 +37,14 @@ abstract class LexicalScopeForm extends SyntacticalForm
     }
 
 
+// add item to the end of list (it used to replace the second element, so
+//   a let or do with three or more variables lost all but two of them)
     protected static final SchemeObject my_append(SchemeObject list, SchemeObject item)
         throws SchemeException
     {
-        list.set_cdr(SchemeObject.cons(item, False));
+        SchemeObject last = list;
+        while(!(last.restl()).Nullp()) last = last.restl();
+        last.set_cdr(SchemeObject.cons(item, False));
         return list;
     }
 

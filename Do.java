@@ -24,24 +24,27 @@ class Do extends LexicalScopeForm
     }
 
 
+// Each time the loop runs it gets its own frame for its variables, so a
+//   do inside a procedure can see that call's parameters.
     public final SchemeObject Eval(Environment env)
         throws SchemeException
     {
-        SchemeObject evaled = eval_vals(False, init_vals);
-        local_env.AssignList(formals, evaled);
+        Environment frame = new Environment(env, LispInterpreter.DO_NAME);
+        frame.AddList(formals);
+        frame.AssignList(formals, eval_vals(False, init_vals, env));
 
-        while((test.Eval(local_env)).Nullp())
+        while((test.Eval(frame)).Nullp())
         {
-            if(!exps.Nullp()) exps.Eval(local_env);
+            if(!exps.Nullp()) exps.Eval(frame);
 
-            evaled = eval_vals(False, updates);
-            local_env.AssignList(formals, evaled);
+            frame.AssignList(formals, eval_vals(False, updates, frame));
         }
-        return res.Eval(local_env);
+        return res.Eval(frame);
     }
 
 
-    private final SchemeObject eval_vals(SchemeObject evaled, SchemeObject raw)
+    private final SchemeObject eval_vals(SchemeObject evaled, SchemeObject raw,
+        Environment env)
         throws SchemeException
     {
         if(raw.Nullp())
@@ -50,13 +53,13 @@ class Do extends LexicalScopeForm
         {
             if(evaled.Nullp())
                 return eval_vals(
-                    SchemeObject.cons((raw.first()).Eval(local_env),
+                    SchemeObject.cons((raw.first()).Eval(env),
                             False),
-                        raw.restl());
+                        raw.restl(), env);
             else
                 return eval_vals(
-                    my_append(evaled, (raw.first()).Eval(local_env)),
-                        raw.restl());
+                    my_append(evaled, (raw.first()).Eval(env)),
+                        raw.restl(), env);
         }
     }
 

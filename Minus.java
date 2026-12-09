@@ -13,14 +13,14 @@ class Minus extends BuiltIn
     	{
     		if(args.restl().Nullp())
     		{
-    			return SchemeObject.make(
-    			    args.first().FloatVal() * (-1));
+    			return SchemeObject.makeNumber(
+    			    args.first().FloatVal() * (-1), args);
     		}
     		else
     		{
-    			return(SchemeObject.make(
+    			return(SchemeObject.makeNumber(
     			    minus_aux(args.first().FloatVal(),
-    			        args.restl())));
+    			        args.restl()), args));
     		}
     	}
     }
