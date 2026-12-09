@@ -3,134 +3,121 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HotScheme in the browser (TeaVM build)</title>
-<style>
-  :root {
-    --bg: #f4f3ec;
-    --panel: #d4d4c0;          /* the old applet's background colour */
-    --ink: #222;
-    --muted: #666;
-    --accent: #8a2c0e;
-    --error: #b00020;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 16px/1.5 Georgia, "Times New Roman", serif;
-  }
-  main { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
-  h1 { margin: 0 0 .25rem; color: var(--accent); }
-  .sub { margin: 0 0 1.25rem; color: var(--muted); }
-  .repl { background: var(--panel); border: 1px solid #a8a890; border-radius: 6px; padding: .75rem; }
-  #log {
-    background: #fff; border: 1px solid #a8a890; border-radius: 4px;
-    height: 22rem; overflow-y: auto; margin: 0 0 .75rem; padding: .5rem .75rem;
-    font: 14px/1.45 var(--mono); white-space: pre-wrap; word-break: break-word;
-  }
-  #log .in  { color: var(--accent); }
-  #log .in::before { content: "HotScheme >> "; color: var(--muted); }
-  #log .err { color: var(--error); }
-  #log .sys { color: var(--muted); font-style: italic; }
-  textarea {
-    width: 100%; min-height: 5rem; resize: vertical; padding: .5rem;
-    font: 14px/1.45 var(--mono); border: 1px solid #a8a890; border-radius: 4px;
-  }
-  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .5rem; }
-  button {
-    font: inherit; font-size: 14px; padding: .3rem .8rem; cursor: pointer;
-    border: 1px solid #8f8f78; border-radius: 4px; background: #fbfbf6;
-  }
-  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .hint { color: var(--muted); font-size: 13px; margin-left: auto; }
-  .samples { margin-top: 1rem; font-size: 14px; }
-  .samples button { font-family: var(--mono); font-size: 13px; }
-  footer { margin-top: 2rem; font-size: 14px; color: var(--muted); }
-  a { color: var(--accent); }
-</style>
+<title>HotScheme · Scheme in your browser</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='0' y2='0'%3E%3Cstop offset='0' stop-color='%23b3261e'/%3E%3Cstop offset='1' stop-color='%23f2a541'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='47' font-size='44' text-anchor='middle' fill='white' font-family='Georgia,serif'%3E%CE%BB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script>
+  // Apply the saved or system theme before first paint.
+  (function () {
+    var t = localStorage.getItem('hotscheme-theme');
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 </head>
 <body>
-<main>
-  <h1>HotScheme</h1>
-  <p class="sub">A Scheme interpreter written in Java, compiled to JavaScript with
-    <a href="https://teavm.org/">TeaVM</a>. Everything runs in your browser.</p>
+<header class="masthead">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">λ</div>
+    <div>
+      <h1>HotScheme</h1>
+      <p class="tagline">A Scheme interpreter written in Java, compiled to JavaScript with
+        <a href="https://teavm.org/">TeaVM</a>. Everything runs in your browser.</p>
+    </div>
+  </div>
+  <button id="theme" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+    <span class="sun">☀</span><span class="moon">☾</span>
+  </button>
+</header>
 
-  <section class="repl">
-    <div id="log" aria-live="polite"><div class="sys">Loading the interpreter…</div></div>
-    <textarea id="src" aria-label="Scheme input" spellcheck="false" placeholder="(+ 1 2)"></textarea>
-    <div class="row">
-      <button id="run" class="primary">Evaluate</button>
-      <button id="clear">Clear output</button>
-      <span class="hint">Ctrl/⌘ + Enter to evaluate</span>
+<main class="layout">
+  <section class="console" aria-label="Scheme console">
+    <div class="console-bar">
+      <span class="dot" id="status-dot"></span>
+      <span id="status">Loading interpreter…</span>
+      <span class="spacer"></span>
+      <button class="ghost" id="clear" type="button" title="Clear the transcript (Ctrl+L)">Clear</button>
+    </div>
+
+    <div id="transcript" class="transcript" aria-live="polite"></div>
+
+    <div class="prompt-area">
+      <div class="prompt-glyph" aria-hidden="true">λ›</div>
+      <div class="editor">
+        <pre class="hl" id="hl" aria-hidden="true"></pre>
+        <textarea id="src" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off"
+          aria-label="Scheme input" placeholder="(+ 1 2)"></textarea>
+      </div>
+      <button id="run" class="run" type="button" title="Evaluate (Enter when parentheses balance)">Run</button>
+    </div>
+    <div class="prompt-status">
+      <span id="balance" class="balance"></span>
+      <span class="keys"><kbd>Enter</kbd> run · <kbd>Shift</kbd>+<kbd>Enter</kbd> new line · <kbd>↑</kbd><kbd>↓</kbd> history</span>
     </div>
   </section>
 
-  <div class="samples">
-    Try:
-    <button data-src="(define fact (lambda (n) (if (< n 2) 1 (* n (fact (- n 1))))))&#10;(fact 10)">factorial</button>
-    <button data-src="(map (lambda (x) (* x x)) '(1 2 3 4 5))">map</button>
-    <button data-src="(let ((x 2) (y 3)) (* x y))">let</button>
-    <button data-src="(string-append &quot;Hot&quot; &quot;Scheme&quot;)">strings</button>
-    <button data-src="(reverse '(a b c d))">reverse</button>
-  </div>
+  <aside class="side">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-tour" aria-controls="panel-tour" aria-selected="true">Tour</button>
+      <button role="tab" id="tab-defs" aria-controls="panel-defs" aria-selected="false">Definitions <span id="def-count" class="count">0</span></button>
+      <button role="tab" id="tab-ref" aria-controls="panel-ref" aria-selected="false">Reference</button>
+    </div>
 
-  <footer>
-    <p>The browser build has the pure Scheme core only. The applet's Java bindings
-      (<code>Frame</code>, <code>Button</code>, <code>URL</code>, <code>load</code> …)
-      need AWT and are left out. See the <a href="../../avail_funcs.html">forms available</a>
-      and the <a href="../../index.html">original HotScheme page</a>.</p>
-    <p>Copyright 1997, 1998, <a href="https://gcallah.github.io/">Gene Callahan</a> and Brian Clark</p>
-  </footer>
+    <section role="tabpanel" id="panel-tour" aria-labelledby="tab-tour" class="panel">
+      <div class="tour-head">
+        <span id="tour-step" class="eyebrow"></span>
+        <div id="tour-dots" class="dots"></div>
+      </div>
+      <h2 id="tour-title"></h2>
+      <div id="tour-body" class="tour-body"></div>
+      <div id="tour-snippets" class="snippets"></div>
+      <div class="tour-nav">
+        <button id="tour-prev" class="ghost" type="button">← Back</button>
+        <button id="tour-all" class="ghost" type="button">Run all</button>
+        <button id="tour-next" class="primary" type="button">Next →</button>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="panel-defs" aria-labelledby="tab-defs" class="panel" hidden>
+      <p class="muted small">Everything you <code>define</code> shows up here. Click a name to use it.</p>
+      <div id="restore" class="restore" hidden>
+        <span id="restore-text"></span>
+        <button id="restore-btn" class="primary" type="button">Restore</button>
+      </div>
+      <ul id="defs" class="defs"></ul>
+      <p id="defs-empty" class="empty">Nothing defined yet. Try <code>(define answer 42)</code>.</p>
+    </section>
+
+    <section role="tabpanel" id="panel-ref" aria-labelledby="tab-ref" class="panel" hidden>
+      <div id="ref"></div>
+      <details class="quirks">
+        <summary>Quirks of this interpreter</summary>
+        <ul>
+          <li>Define procedures with <code>lambda</code>: <code>(define sq (lambda (x) (* x x)))</code>.
+            The <code>(define (sq x) …)</code> shorthand isn't supported.</li>
+          <li>A <code>lambda</code> body is one expression; wrap several in <code>begin</code>.</li>
+          <li>There is no <code>=</code> or <code>list</code>; use <code>eqv?</code> and quoted lists.</li>
+          <li>Arithmetic results print as decimals: <code>(+ 1 2)</code> → <code>3.0</code>.</li>
+          <li>Known bug: a variable read <em>after</em> a recursive call in the same expression
+            can have the wrong value, so <code>(+ (fib (- n 1)) (fib (- n 2)))</code> misbehaves.
+            Reading it first, as in <code>(* n (fact (- n 1)))</code>, works.</li>
+          <li>The applet's Java bindings (<code>Frame</code>, <code>Button</code>, <code>URL</code>,
+            <code>load</code>) need AWT and aren't in the browser build.</li>
+        </ul>
+      </details>
+    </section>
+  </aside>
 </main>
 
+<footer class="foot">
+  <span>Copyright 1997, 1998, <a href="https://gcallah.github.io/">Gene Callahan</a> and Brian Clark</span>
+  <span class="sep">·</span>
+  <a href="../../index.html">Original HotScheme page</a>
+  <span class="sep">·</span>
+  <a href="../../source.html">Java source</a>
+</footer>
+
 <script src="generated/hotscheme.js"></script>
-<script>
-  const log = document.getElementById('log');
-  const src = document.getElementById('src');
-
-  function append(text, cls) {
-    const div = document.createElement('div');
-    div.className = cls;
-    div.textContent = text;
-    log.appendChild(div);
-    log.scrollTop = log.scrollHeight;
-  }
-
-  function evaluate() {
-    const code = src.value.trim();
-    if (!code) return;
-    append(code, 'in');
-    let out;
-    try {
-      out = globalThis.hotschemeEval(code);
-    } catch (e) {
-      out = 'HotScheme internal error: ' + e;
-    }
-    for (const line of out.replace(/\n$/, '').split('\n')) {
-      append(line, line.startsWith('HotScheme error') || line.startsWith('HotScheme internal') ? 'err' : 'out');
-    }
-    src.value = '';
-    src.focus();
-  }
-
-  try {
-    hotschemeMain([]);
-    log.innerHTML = '';
-    append('HotScheme ready. Type an expression below.', 'sys');
-  } catch (e) {
-    log.innerHTML = '';
-    append('Could not start the interpreter: ' + e, 'err');
-  }
-
-  document.getElementById('run').addEventListener('click', evaluate);
-  document.getElementById('clear').addEventListener('click', () => { log.innerHTML = ''; src.focus(); });
-  src.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); evaluate(); }
-  });
-  for (const b of document.querySelectorAll('.samples button')) {
-    b.addEventListener('click', () => { src.value = b.dataset.src; evaluate(); });
-  }
-  src.focus();
-</script>
+<script src="app.js"></script>
 </body>
 </html>

@@ -53,7 +53,18 @@ public class WebScheme
     public static String eval(String source)
     {
         term.setInput(source);
-        interp.read_eval_print_loop(term);
+        try
+        {
+            interp.read_eval_print_loop(term);
+        }
+        catch(Throwable t)
+        {
+            // Bugs the 1998 interpreter never caught (e.g. dotted pairs, or
+            // printing a self-referencing environment, which overflows the
+            // stack) would otherwise surface as raw JavaScript exceptions.
+            term.println("HotScheme internal error: "
+                + (t instanceof StackOverflowError ? "stack overflow" : t.toString()));
+        }
         StringBuilder out = new StringBuilder();
         Vector lines = term.getOutput();
         for(int i = 0; i < lines.size(); i++)
