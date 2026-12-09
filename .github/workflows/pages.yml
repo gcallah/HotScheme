@@ -27,6 +27,9 @@ jobs:
           distribution: temurin
           java-version: '11'
 
+      - name: Run the interpreter's Scheme tests on the JVM
+        run: tests/run-java.sh
+
       - name: Cache TeaVM jars
         uses: actions/cache@v6
         with:
